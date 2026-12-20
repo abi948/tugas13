@@ -1,26 +1,77 @@
-import { useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useFilms } from './hooks/useFilms';
+import { useDebounce } from './hooks/useDebounce';
 import { ALL_GENRES, filterFilms, getGenres } from './lib/filterFilms';
+import { paginate } from './lib/paginate';
 import FilmRow from './components/FilmRow';
-import FilmForm from './components/FilmForm';
+import Pagination from './components/Pagination';
 
-// VERSI BASELINE (sebelum optimisasi):
-//  - pencarian memfilter di setiap ketikan
-//  - seluruh hasil dirender sekaligus (tanpa pagination)
-//  - FilmRow tidak di-memo, handler dibuat ulang di tiap render
-//  - FilmForm di-import langsung (masuk bundle awal)
+// Optimisasi 4: form hanya diunduh saat pertama kali dibuka (code splitting)
+const FilmForm = lazy(() => import('./components/FilmForm'));
+
+export const PAGE_SIZE = 20;
+export const SEARCH_DELAY = 300;
+
 export default function App() {
   const { films, loading, error, reload, create, update, remove } = useFilms();
 
   const [query, setQuery] = useState('');
   const [genre, setGenre] = useState(ALL_GENRES);
+  const [page, setPage] = useState(1);
   const [form, setForm] = useState({ open: false, film: null });
   const [notice, setNotice] = useState('');
+  const listRef = useRef(null);
 
-  const filtered = filterFilms(films, { query, genre });
-  const genres = getGenres(films);
+  // Optimisasi 1: debounce, filter baru berjalan 300 ms setelah berhenti mengetik
+  const debouncedQuery = useDebounce(query, SEARCH_DELAY);
 
-  async function handleSubmit(values) {
+  // Optimisasi 3: useMemo, komputasi hanya diulang saat inputnya berubah
+  const genres = useMemo(() => getGenres(films), [films]);
+  const filtered = useMemo(
+    () => filterFilms(films, { query: debouncedQuery, genre }),
+    [films, debouncedQuery, genre],
+  );
+
+  // Optimisasi 2: pagination, hanya PAGE_SIZE baris yang dirender sekaligus
+  const pageData = useMemo(() => paginate(filtered, page, PAGE_SIZE), [filtered, page]);
+
+  const handleQuery = (e) => {
+    setQuery(e.target.value);
+    setPage(1);
+  };
+
+  const handleGenre = (g) => {
+    setGenre(g);
+    setPage(1);
+  };
+
+  const resetFilter = () => {
+    setQuery('');
+    setGenre(ALL_GENRES);
+    setPage(1);
+  };
+
+  const changePage = (next) => {
+    setPage(next);
+    listRef.current?.scrollIntoView({ block: 'start' });
+  };
+
+  // Handler stabil (useCallback) supaya React.memo pada FilmRow efektif
+  const handleEdit = useCallback((film) => setForm({ open: true, film }), []);
+
+  const handleDelete = useCallback(
+    async (film) => {
+      try {
+        await remove(film.id);
+        setNotice(`“${film.judul}” dihapus.`);
+      } catch (e) {
+        setNotice(e.message);
+      }
+    },
+    [remove],
+  );
+
+  const handleSubmit = async (values) => {
     if (form.film) {
       await update(form.film.id, values);
       setNotice(`“${values.judul}” diperbarui.`);
@@ -29,21 +80,9 @@ export default function App() {
       setNotice(`“${values.judul}” ditambahkan.`);
     }
     setForm({ open: false, film: null });
-  }
-
-  async function handleDelete(film) {
-    try {
-      await remove(film.id);
-      setNotice(`“${film.judul}” dihapus.`);
-    } catch (e) {
-      setNotice(e.message);
-    }
-  }
-
-  const resetFilter = () => {
-    setQuery('');
-    setGenre(ALL_GENRES);
   };
+
+  const closeForm = useCallback(() => setForm({ open: false, film: null }), []);
 
   return (
     <div className="mx-auto max-w-4xl px-4 pb-24 pt-8 sm:px-6 sm:pt-14">
@@ -69,7 +108,7 @@ export default function App() {
           id="cari"
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={handleQuery}
           placeholder="Contoh: Inception atau 2014"
           className="mt-1 w-full rounded-md border border-rule bg-sheet px-4 py-3 text-base"
           autoComplete="off"
@@ -81,7 +120,7 @@ export default function App() {
               key={g}
               type="button"
               aria-pressed={genre === g}
-              onClick={() => setGenre(g)}
+              onClick={() => handleGenre(g)}
               className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium ${
                 genre === g ? 'border-ink bg-ink text-paper' : 'border-rule bg-sheet hover:border-ink'
               }`}
@@ -101,7 +140,7 @@ export default function App() {
         </p>
       )}
 
-      <main className="mt-2">
+      <main ref={listRef} className="mt-2 scroll-mt-4">
         {error ? (
           <div role="alert" className="border-t border-rule py-8">
             <p className="font-semibold text-danger">Daftar film gagal dimuat.</p>
@@ -121,26 +160,21 @@ export default function App() {
             </button>
           </div>
         ) : (
-          <ul>
-            {filtered.map((film) => (
-              <FilmRow
-                key={film.id}
-                film={film}
-                onEdit={(f) => setForm({ open: true, film: f })}
-                onDelete={(f) => handleDelete(f)}
-              />
-            ))}
-          </ul>
+          <>
+            <ul>
+              {pageData.items.map((film) => (
+                <FilmRow key={film.id} film={film} onEdit={handleEdit} onDelete={handleDelete} />
+              ))}
+            </ul>
+            <Pagination {...pageData} onChange={changePage} />
+          </>
         )}
       </main>
 
       {form.open && (
-        <FilmForm
-          film={form.film}
-          genres={genres}
-          onSubmit={handleSubmit}
-          onClose={() => setForm({ open: false, film: null })}
-        />
+        <Suspense fallback={null}>
+          <FilmForm film={form.film} genres={genres} onSubmit={handleSubmit} onClose={closeForm} />
+        </Suspense>
       )}
     </div>
   );

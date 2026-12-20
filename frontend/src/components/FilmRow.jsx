@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 
-export default function FilmRow({ film, onEdit, onDelete }) {
+// React.memo: baris hanya dirender ulang bila `film` atau handler-nya berubah
+function FilmRow({ film, onEdit, onDelete }) {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -56,3 +57,5 @@ export default function FilmRow({ film, onEdit, onDelete }) {
     </li>
   );
 }
+
+export default memo(FilmRow);
