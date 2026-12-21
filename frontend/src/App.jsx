@@ -8,6 +8,8 @@ import Pagination from './components/Pagination';
 
 // Optimisasi 4: form hanya diunduh saat pertama kali dibuka (code splitting)
 const FilmForm = lazy(() => import('./components/FilmForm'));
+// Panel AI juga dimuat lazy: tidak menambah bundle awal bagi yang tidak memakainya
+const AiAssistant = lazy(() => import('./components/AiAssistant'));
 
 export const PAGE_SIZE = 20;
 export const SEARCH_DELAY = 300;
@@ -20,6 +22,7 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [form, setForm] = useState({ open: false, film: null });
   const [notice, setNotice] = useState('');
+  const [aiOpen, setAiOpen] = useState(false);
   const listRef = useRef(null);
 
   // Optimisasi 1: debounce, filter baru berjalan 300 ms setelah berhenti mengetik
@@ -93,14 +96,30 @@ export default function App() {
             Daftar film
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={() => setForm({ open: true, film: null })}
-          className="shrink-0 rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:bg-cobalt"
-        >
-          Tambah film
-        </button>
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+          <button
+            type="button"
+            aria-expanded={aiOpen}
+            onClick={() => setAiOpen((v) => !v)}
+            className="rounded-md border border-ink px-4 py-2.5 text-sm font-semibold hover:bg-sheet"
+          >
+            Tanya AI
+          </button>
+          <button
+            type="button"
+            onClick={() => setForm({ open: true, film: null })}
+            className="rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:bg-cobalt"
+          >
+            Tambah film
+          </button>
+        </div>
       </header>
+
+      {aiOpen && (
+        <Suspense fallback={<p className="mt-8 text-muted">Memuat asisten AI…</p>}>
+          <AiAssistant onClose={() => setAiOpen(false)} />
+        </Suspense>
+      )}
 
       <section aria-label="Cari dan saring" className="mt-8 sm:mt-10">
         <label htmlFor="cari" className="text-sm font-medium">Cari judul atau tahun</label>

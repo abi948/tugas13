@@ -16,7 +16,7 @@ git checkout baseline
 npm install && npm run build && npm run preview   # http://localhost:4173
 
 # 3. Audit SESUDAH (versi optimisasi)
-git checkout main
+git checkout optimized
 npm install && npm run build && npm run preview
 ```
 
@@ -29,7 +29,7 @@ Jangan ukur dari `npm run dev`: server dev tidak diminify sehingga skornya tidak
 
 > Isi tabel ini dengan angka dari Lighthouse di komputer Anda.
 
-| Metrik | Sebelum (`baseline`) | Sesudah (`main`) |
+| Metrik | Sebelum (`baseline`) | Sesudah (`optimized`) |
 |---|---|---|
 | **Performance score** | _…_ | _…_ |
 | First Contentful Paint | _…_ | _…_ |

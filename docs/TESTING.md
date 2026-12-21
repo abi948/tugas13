@@ -49,5 +49,6 @@ Dipakai daftar film (20 baris per halaman).
 | `filterFilms.test.js` | 9 | semua film, cari judul, filter genre, gabungan, tahun & diakritik | tidak ada hasil, bukan array, array asli tak berubah, genre kotor |
 | `paginate.test.js` | 6 | halaman 1, halaman terakhir | page di luar rentang, daftar kosong, `pageSize` salah, bukan array |
 | `App.test.jsx` (tambahan) | 6 | render 20 baris, ganti halaman, debounce, filter genre, tambah film lewat form lazy | API gagal, validasi form kosong |
+| `AiAssistant.test.jsx` (tambahan) | 4 | hasil rekomendasi tampil, request benar | pertanyaan kosong, server 503, hasil kosong |
 
-Total: **32 test**, semuanya lulus.
+Total: **36 test**, semuanya lulus.

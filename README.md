@@ -6,7 +6,7 @@ menambahkan frontend React untuk **Tugas Bab 12: Testing + Optimisasi Performa**
 
 | Bagian | Teknologi |
 |---|---|
-| `backend/` | NestJS 10, Prisma 6, PostgreSQL, class-validator |
+| `backend/` | NestJS 10, Prisma 6, PostgreSQL, class-validator, Claude API (`@anthropic-ai/sdk`) |
 | `frontend/` | React 18, Vite, Tailwind CSS 4, Vitest |
 
 ```
@@ -16,9 +16,9 @@ sinemalist/
 │   └── src/
 │       ├── lib/        Fungsi murni + test (validateFilm, filterFilms, paginate)
 │       ├── hooks/      useFilms, useDebounce
-│       ├── components/ FilmRow, FilmForm, Pagination
+│       ├── components/ FilmRow, FilmForm, Pagination, AiAssistant
 │       └── App.jsx
-└── docs/               TESTING.md, PERFORMANCE.md, screenshots/
+└── docs/               TESTING.md, PERFORMANCE.md, AI.md, screenshots/
 ```
 
 ## Menjalankan
@@ -28,7 +28,7 @@ Prasyarat: Node.js 20+, PostgreSQL.
 ```bash
 # Backend (http://localhost:3000)
 cd backend
-cp .env.example .env              # isi DATABASE_URL dengan user/password PostgreSQL Anda
+cp .env.example .env              # isi DATABASE_URL (dan ANTHROPIC_API_KEY bila ingin fitur AI)
 npm install
 npx prisma migrate dev            # membuat tabel
 npm run db:seed                   # mengisi 500 film contoh (hapus data lama)
@@ -50,17 +50,19 @@ npm run dev
 | POST | `/films` | Tambah film `{ judul, genre, tahun }` |
 | PUT | `/films/:id` | Ubah film (field boleh sebagian) |
 | DELETE | `/films/:id` | Hapus film |
+| POST | `/ai/rekomendasi` | Rekomendasi film dari katalog oleh AI `{ pertanyaan }` |
 
 Body POST/PUT divalidasi di server (judul ≤ 255, genre ≤ 100, tahun 1888–2100); error dikembalikan
 sebagai 400 dan ditampilkan di form.
 
 ## Tugas 12
 
-- **Testing**: 3 fungsi murni, 26 test unit + 6 test komponen, semua lulus → [docs/TESTING.md](docs/TESTING.md)
+- **Testing**: 3 fungsi murni, 26 test unit + 10 test komponen, semua lulus → [docs/TESTING.md](docs/TESTING.md)
   (`cd frontend && npm test`)
 - **Optimisasi performa**: debounce pencarian, pagination, `useMemo`/`React.memo`/`useCallback`,
   `React.lazy` → [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
-- **Sebelum vs sesudah**: git tag `baseline` = versi sebelum optimisasi, branch `main` / tag `optimized` = sesudah.
+- **Integrasi AI** (Claude): tombol **Tanya AI** → [docs/AI.md](docs/AI.md)
+- **Sebelum vs sesudah**: git tag `baseline` = versi sebelum optimisasi, tag `optimized` = sesudah (commit terakhir sebelum fitur AI ditambahkan; `main` sudah memuat AI).
   Bandingkan dengan `git diff baseline optimized -- frontend/src`.
 
 ### Screenshot
