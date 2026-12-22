@@ -1,7 +1,7 @@
 import { memo, useState } from 'react';
 
 // React.memo: baris hanya dirender ulang bila `film` atau handler-nya berubah
-function FilmRow({ film, onEdit, onDelete }) {
+function FilmRow({ film, canEdit = false, onEdit, onDelete }) {
   const [confirming, setConfirming] = useState(false);
 
   return (
@@ -15,6 +15,7 @@ function FilmRow({ film, onEdit, onDelete }) {
         <p className="mt-0.5 text-sm text-muted">{film.genre}</p>
       </div>
 
+      {canEdit && (
       <div className="col-start-2 flex gap-2 sm:col-start-3">
         {confirming ? (
           <>
@@ -54,6 +55,7 @@ function FilmRow({ film, onEdit, onDelete }) {
           </>
         )}
       </div>
+      )}
     </li>
   );
 }

@@ -6,7 +6,7 @@ menambahkan frontend React untuk **Tugas Bab 12: Testing + Optimisasi Performa**
 
 | Bagian | Teknologi |
 |---|---|
-| `backend/` | NestJS 10, Prisma 6, PostgreSQL, class-validator, Claude API (`@anthropic-ai/sdk`) |
+| `backend/` | NestJS 10, Prisma 6, PostgreSQL, class-validator, login JWT, AI (Gemini / Groq / OpenRouter) |
 | `frontend/` | React 18, Vite, Tailwind CSS 4, Vitest |
 
 ```
@@ -28,7 +28,7 @@ Prasyarat: Node.js 20+, PostgreSQL.
 ```bash
 # Backend (http://localhost:3000)
 cd backend
-cp .env.example .env              # isi DATABASE_URL (dan ANTHROPIC_API_KEY bila ingin fitur AI)
+cp .env.example .env              # isi DATABASE_URL, AUTH_*, dan AI_* (lihat docs/AI.md)
 npm install
 npx prisma migrate dev            # membuat tabel
 npm run db:seed                   # mengisi 500 film contoh (hapus data lama)
@@ -47,21 +47,24 @@ npm run dev
 |---|---|---|
 | GET | `/films` | Semua film |
 | GET | `/films/:id` | Detail film |
-| POST | `/films` | Tambah film `{ judul, genre, tahun }` |
-| PUT | `/films/:id` | Ubah film (field boleh sebagian) |
-| DELETE | `/films/:id` | Hapus film |
-| POST | `/ai/rekomendasi` | Rekomendasi film dari katalog oleh AI `{ pertanyaan }` |
+| POST | `/auth/login` | Login `{ username, password }` → token JWT |
+| POST | `/films` 🔒 | Tambah film `{ judul, genre, tahun }` |
+| PUT | `/films/:id` 🔒 | Ubah film (field boleh sebagian) |
+| DELETE | `/films/:id` 🔒 | Hapus film |
+| POST | `/ai/rekomendasi` 🔒 | Rekomendasi film dari katalog oleh AI `{ pertanyaan }` |
+
+🔒 = wajib header `Authorization: Bearer <token>` dari `/auth/login`. `GET` tetap publik.
 
 Body POST/PUT divalidasi di server (judul ≤ 255, genre ≤ 100, tahun 1888–2100); error dikembalikan
 sebagai 400 dan ditampilkan di form.
 
 ## Tugas 12
 
-- **Testing**: 3 fungsi murni, 26 test unit + 10 test komponen, semua lulus → [docs/TESTING.md](docs/TESTING.md)
-  (`cd frontend && npm test`)
+- **Testing**: 3 fungsi murni, 26 test unit + 14 test komponen (frontend) dan 17 test backend, semua lulus → [docs/TESTING.md](docs/TESTING.md)
+  (`cd frontend && npm test`; backend: `cd backend && npm test`)
 - **Optimisasi performa**: debounce pencarian, pagination, `useMemo`/`React.memo`/`useCallback`,
   `React.lazy` → [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
-- **Integrasi AI** (Claude): tombol **Tanya AI** → [docs/AI.md](docs/AI.md)
+- **Integrasi AI + login**: tombol **Masuk** dan **Tanya AI** → [docs/AI.md](docs/AI.md)
 - **Sebelum vs sesudah**: git tag `baseline` = versi sebelum optimisasi, tag `optimized` = sesudah (commit terakhir sebelum fitur AI ditambahkan; `main` sudah memuat AI).
   Bandingkan dengan `git diff baseline optimized -- frontend/src`.
 

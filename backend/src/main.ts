@@ -2,8 +2,11 @@ import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { checkAuthConfig } from './auth/auth.config';
 
 async function bootstrap() {
+  checkAuthConfig();
+
   const app = await NestFactory.create(AppModule);
 
   // Validasi body request memakai DTO (class-validator)

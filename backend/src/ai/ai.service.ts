@@ -2,10 +2,9 @@ import {
   BadGatewayException,
   Injectable,
   Logger,
-  ServiceUnavailableException,
 } from '@nestjs/common';
-import Anthropic from '@anthropic-ai/sdk';
 import { PrismaService } from '../prisma/prisma.service';
+import { generateText, readAiConfig } from './llm.client';
 import { buildRekomendasiPrompt, REKOMENDASI_SYSTEM_PROMPT } from './ai.prompts';
 import {
   ekstrakJson,
@@ -17,24 +16,16 @@ import {
 @Injectable()
 export class AiService {
   private readonly logger = new Logger(AiService.name);
-  private client: Anthropic | null = null;
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Dibuat lazy supaya server tetap bisa start tanpa API key. */
-  protected getClient(): Anthropic {
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      throw new ServiceUnavailableException(
-        'Fitur AI belum aktif: ANTHROPIC_API_KEY belum diisi di backend/.env',
-      );
-    }
-    this.client ??= new Anthropic({ apiKey });
-    return this.client;
+  /** Satu-satunya titik yang memanggil provider AI (mudah di-override saat test). */
+  protected callLlm(system: string, user: string): Promise<string> {
+    return generateText(readAiConfig(), { system, user });
   }
 
   async rekomendasi(pertanyaan: string): Promise<HasilRekomendasi> {
-    const client = this.getClient();
+    readAiConfig(); // gagal cepat (503) bila AI belum dikonfigurasi, sebelum menyentuh database
 
     const films = await this.prisma.film.findMany({ orderBy: { id: 'asc' } });
     if (films.length === 0) {
@@ -50,20 +41,12 @@ export class AiService {
 
     let teks: string;
     try {
-      const res = await client.messages.create({
-        model: process.env.ANTHROPIC_MODEL ?? 'claude-sonnet-5-5',
-        max_tokens: 1000,
-        system: REKOMENDASI_SYSTEM_PROMPT,
-        messages: [
-          { role: 'user', content: buildRekomendasiPrompt(formatKatalog(urut), pertanyaan) },
-        ],
-      });
-      teks = res.content
-        .map((b) => (b.type === 'text' ? b.text : ''))
-        .join('')
-        .trim();
+      teks = await this.callLlm(
+        REKOMENDASI_SYSTEM_PROMPT,
+        buildRekomendasiPrompt(formatKatalog(urut), pertanyaan),
+      );
     } catch (err) {
-      this.logger.error(`Panggilan Claude gagal: ${(err as Error).message}`);
+      this.logger.error(`Panggilan provider AI gagal: ${(err as Error).message}`);
       throw new BadGatewayException('Layanan AI sedang tidak dapat dihubungi. Coba lagi nanti.');
     }
 

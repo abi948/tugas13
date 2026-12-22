@@ -1,5 +1,6 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFilms } from './hooks/useFilms';
+import { useAuth } from './hooks/useAuth';
 import { useDebounce } from './hooks/useDebounce';
 import { ALL_GENRES, filterFilms, getGenres } from './lib/filterFilms';
 import { paginate } from './lib/paginate';
@@ -10,6 +11,7 @@ import Pagination from './components/Pagination';
 const FilmForm = lazy(() => import('./components/FilmForm'));
 // Panel AI juga dimuat lazy: tidak menambah bundle awal bagi yang tidak memakainya
 const AiAssistant = lazy(() => import('./components/AiAssistant'));
+const LoginForm = lazy(() => import('./components/LoginForm'));
 
 export const PAGE_SIZE = 20;
 export const SEARCH_DELAY = 300;
@@ -23,7 +25,19 @@ export default function App() {
   const [form, setForm] = useState({ open: false, film: null });
   const [notice, setNotice] = useState('');
   const [aiOpen, setAiOpen] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   const listRef = useRef(null);
+
+  const onExpired = useCallback(() => setNotice('Sesi berakhir. Silakan masuk lagi.'), []);
+  const { authed, username, login, logout } = useAuth({ onExpired });
+
+  // Keluar/sesi habis: tutup panel yang butuh login
+  useEffect(() => {
+    if (!authed) {
+      setAiOpen(false);
+      setForm({ open: false, film: null });
+    }
+  }, [authed]);
 
   // Optimisasi 1: debounce, filter baru berjalan 300 ms setelah berhenti mengetik
   const debouncedQuery = useDebounce(query, SEARCH_DELAY);
@@ -68,7 +82,8 @@ export default function App() {
         await remove(film.id);
         setNotice(`“${film.judul}” dihapus.`);
       } catch (e) {
-        setNotice(e.message);
+        // 401: useAuth sudah menampilkan "Sesi berakhir"; jangan ditimpa pesan error
+        if (e.status !== 401) setNotice(e.message);
       }
     },
     [remove],
@@ -89,33 +104,53 @@ export default function App() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 pb-24 pt-8 sm:px-6 sm:pt-14">
-      <header className="flex items-end justify-between gap-4">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-base font-semibold text-cobalt">SinemaList</p>
           <h1 className="mt-1 text-4xl font-extrabold leading-[0.95] tracking-tight sm:text-6xl">
             Daftar film
           </h1>
         </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-          <button
-            type="button"
-            aria-expanded={aiOpen}
-            onClick={() => setAiOpen((v) => !v)}
-            className="rounded-md border border-ink px-4 py-2.5 text-sm font-semibold hover:bg-sheet"
-          >
-            Tanya AI
-          </button>
-          <button
-            type="button"
-            onClick={() => setForm({ open: true, film: null })}
-            className="rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:bg-cobalt"
-          >
-            Tambah film
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {authed ? (
+            <>
+              <button
+                type="button"
+                aria-expanded={aiOpen}
+                onClick={() => setAiOpen((v) => !v)}
+                className="rounded-md border border-ink px-4 py-2.5 text-sm font-semibold hover:bg-sheet"
+              >
+                Tanya AI
+              </button>
+              <button
+                type="button"
+                onClick={() => setForm({ open: true, film: null })}
+                className="rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:bg-cobalt"
+              >
+                Tambah film
+              </button>
+              <button
+                type="button"
+                onClick={logout}
+                aria-label={`Keluar dari akun ${username}`}
+                className="rounded-md px-3 py-2.5 text-sm font-medium text-muted hover:bg-sheet"
+              >
+                Keluar
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setLoginOpen(true)}
+              className="rounded-md bg-ink px-4 py-2.5 text-sm font-semibold text-paper hover:bg-cobalt"
+            >
+              Masuk
+            </button>
+          )}
         </div>
       </header>
 
-      {aiOpen && (
+      {authed && aiOpen && (
         <Suspense fallback={<p className="mt-8 text-muted">Memuat asisten AI…</p>}>
           <AiAssistant onClose={() => setAiOpen(false)} />
         </Suspense>
@@ -152,6 +187,7 @@ export default function App() {
 
       <p className="mt-8 text-sm text-muted" aria-live="polite">
         {loading ? 'Memuat…' : `${filtered.length} dari ${films.length} film`}
+        {!authed && !loading && !error && ' · Masuk untuk menambah, mengubah, atau menghapus film.'}
       </p>
       {notice && (
         <p role="status" className="mt-2 rounded-md bg-cobalt-soft px-3 py-2 text-sm font-medium text-cobalt">
@@ -182,7 +218,7 @@ export default function App() {
           <>
             <ul>
               {pageData.items.map((film) => (
-                <FilmRow key={film.id} film={film} onEdit={handleEdit} onDelete={handleDelete} />
+                <FilmRow key={film.id} film={film} canEdit={authed} onEdit={handleEdit} onDelete={handleDelete} />
               ))}
             </ul>
             <Pagination {...pageData} onChange={changePage} />
@@ -190,9 +226,15 @@ export default function App() {
         )}
       </main>
 
-      {form.open && (
+      {authed && form.open && (
         <Suspense fallback={null}>
           <FilmForm film={form.film} genres={genres} onSubmit={handleSubmit} onClose={closeForm} />
+        </Suspense>
+      )}
+
+      {loginOpen && !authed && (
+        <Suspense fallback={null}>
+          <LoginForm onLogin={login} onClose={() => setLoginOpen(false)} />
         </Suspense>
       )}
     </div>

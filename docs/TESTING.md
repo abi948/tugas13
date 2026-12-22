@@ -48,7 +48,15 @@ Dipakai daftar film (20 baris per halaman).
 | `validateFilm.test.js` | 11 | data valid, trim + konversi tahun, batas 1888 & tahun+5 | kosong/spasi, terlalu panjang, tahun teks/desimal/di luar rentang, `null`, input beku |
 | `filterFilms.test.js` | 9 | semua film, cari judul, filter genre, gabungan, tahun & diakritik | tidak ada hasil, bukan array, array asli tak berubah, genre kotor |
 | `paginate.test.js` | 6 | halaman 1, halaman terakhir | page di luar rentang, daftar kosong, `pageSize` salah, bukan array |
-| `App.test.jsx` (tambahan) | 6 | render 20 baris, ganti halaman, debounce, filter genre, tambah film lewat form lazy | API gagal, validasi form kosong |
+| `App.test.jsx` (tambahan) | 10 | render 20 baris, ganti halaman, debounce, filter genre, tambah film lewat form lazy, login/keluar | API gagal, validasi form kosong, tamu tanpa tombol edit, login salah, sesi 401 |
 | `AiAssistant.test.jsx` (tambahan) | 4 | hasil rekomendasi tampil, request benar | pertanyaan kosong, server 503, hasil kosong |
 
-Total: **36 test**, semuanya lulus.
+Total frontend: **40 test**, semuanya lulus.
+
+### Backend (`cd backend && npm test`, 17 test, `node:test` + `tsx`)
+
+| File | Isi |
+|---|---|
+| `test/token.test.ts` | JWT valid, secret salah, payload dimodifikasi, kedaluwarsa, input sampah |
+| `test/auth.service.test.ts` | login benar, guard menolak tanpa/dengan token palsu, 429 setelah 5 gagal, reset jendela waktu, 503 tanpa konfigurasi, `checkAuthConfig` |
+| `test/ai.test.ts` | validasi `AI_*`, format request Gemini/Groq/OpenRouter, error HTTP provider, judul halusinasi dibuang, 502/503 |

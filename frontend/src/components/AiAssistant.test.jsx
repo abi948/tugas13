@@ -1,14 +1,18 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AiAssistant from './AiAssistant';
+import { saveSession } from '../auth/token';
 
 const balasan = (data, ok = true, status = 200) =>
   vi.fn(async () => ({ ok, status, json: async () => (ok ? { data } : data) }));
 
+beforeEach(() => saveSession({ token: 'token-uji', username: 'admin' }));
+
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -30,6 +34,7 @@ describe('AiAssistant', () => {
     const [url, opts] = fetchMock.mock.calls[0];
     expect(url).toMatch(/\/ai\/rekomendasi$/);
     expect(JSON.parse(opts.body)).toEqual({ pertanyaan: 'horor' });
+    expect(opts.headers.Authorization).toBe('Bearer token-uji');
   });
 
   it('tidak memanggil API bila pertanyaan kosong', async () => {
@@ -45,7 +50,7 @@ describe('AiAssistant', () => {
   });
 
   it('menampilkan pesan dari server saat AI belum aktif (503)', async () => {
-    vi.stubGlobal('fetch', balasan({ message: 'Fitur AI belum aktif: ANTHROPIC_API_KEY belum diisi' }, false, 503));
+    vi.stubGlobal('fetch', balasan({ message: 'Fitur AI belum aktif: AI_API_KEY belum diisi' }, false, 503));
     const user = userEvent.setup({ delay: null });
     render(<AiAssistant onClose={() => {}} />);
 

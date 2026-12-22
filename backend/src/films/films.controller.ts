@@ -7,7 +7,9 @@ import {
   Body,
   Param,
   ParseIntPipe,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthGuard } from '../auth/auth.guard';
 import { FilmsService } from './films.service';
 import { CreateFilmDto } from './dto/create-film.dto';
 import { UpdateFilmDto } from './dto/update-film.dto';
@@ -32,6 +34,7 @@ export class FilmsController {
     };
   }
 
+  @UseGuards(AuthGuard)
   @Post()
   async create(
     @Body() data: CreateFilmDto,
@@ -42,6 +45,7 @@ export class FilmsController {
     };
   }
 
+  @UseGuards(AuthGuard)
   @Put(':id')
   async update(
     @Param('id', ParseIntPipe) id: number,
@@ -53,6 +57,7 @@ export class FilmsController {
     };
   }
 
+  @UseGuards(AuthGuard)
   @Delete(':id')
   async remove(@Param('id', ParseIntPipe) id: number) {
     return {
