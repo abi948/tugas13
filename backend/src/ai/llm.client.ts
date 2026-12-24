@@ -19,7 +19,6 @@ type FetchFn = typeof fetch;
 
 const TIMEOUT_MS = 30_000;
 
-/** Membaca AI_PROVIDER, AI_MODEL, AI_API_KEY. Melempar 503 bila belum lengkap. */
 export function readAiConfig(env: NodeJS.ProcessEnv = process.env): AiConfig {
   const provider = (env.AI_PROVIDER ?? '').trim().toLowerCase();
   const model = (env.AI_MODEL ?? '').trim();
@@ -51,7 +50,9 @@ async function postJson(
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) {
-    const detail = (await res.text().catch(() => '')).slice(0, 300);
+    const rawDetail = (await res.text().catch(() => '')).slice(0, 300);
+    const authVal = headers['x-goog-api-key'] ?? headers.Authorization?.replace(/^Bearer\s+/i, '') ?? '';
+    const detail = authVal ? rawDetail.replaceAll(authVal, '[REDACTED]') : rawDetail;
     throw new Error(`Provider AI membalas ${res.status}: ${detail}`);
   }
   return res.json();
@@ -80,7 +81,6 @@ async function callGemini(cfg: AiConfig, req: LlmRequest, fetchFn: FetchFn): Pro
     .trim();
 }
 
-/** Groq dan OpenRouter memakai format chat-completions yang kompatibel dengan OpenAI. */
 async function callOpenAiCompatible(
   cfg: AiConfig,
   req: LlmRequest,
@@ -105,7 +105,6 @@ async function callOpenAiCompatible(
   return String(data?.choices?.[0]?.message?.content ?? '').trim();
 }
 
-/** Mengirim prompt ke provider terpilih dan mengembalikan teks balasan. */
 export function generateText(cfg: AiConfig, req: LlmRequest, fetchFn: FetchFn = fetch): Promise<string> {
   switch (cfg.provider) {
     case 'gemini':

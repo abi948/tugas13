@@ -9,12 +9,10 @@ async function bootstrap() {
 
   const app = await NestFactory.create(AppModule);
 
-  // Validasi body request memakai DTO (class-validator)
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, transform: true }),
   );
 
-  // Izinkan frontend (Vite dev server / preview) memanggil API ini
   app.enableCors({
     origin: (process.env.CORS_ORIGIN ?? 'http://localhost:5173,http://localhost:4173')
       .split(',')

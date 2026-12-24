@@ -5,14 +5,12 @@ import { PrismaService } from '../prisma/prisma.service';
 export class FilmsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Mengambil semua data film
   async findAll() {
     return this.prisma.film.findMany({
       orderBy: { id: 'asc' },
     });
   }
 
-  // Mengambil film berdasarkan ID
   async findOne(id: number) {
     const film = await this.prisma.film.findUnique({
       where: { id },
@@ -25,7 +23,6 @@ export class FilmsService {
     return film;
   }
 
-  // Menambahkan film
   async create(data: {
     judul: string;
     genre: string;
@@ -36,7 +33,6 @@ export class FilmsService {
     });
   }
 
-  // Mengubah film
   async update(
     id: number,
     data: {
@@ -53,7 +49,6 @@ export class FilmsService {
     });
   }
 
-  // Menghapus film
   async remove(id: number) {
     await this.findOne(id);
 

@@ -52,6 +52,7 @@ npm run dev
 | PUT | `/films/:id` 🔒 | Ubah film (field boleh sebagian) |
 | DELETE | `/films/:id` 🔒 | Hapus film |
 | POST | `/ai/rekomendasi` 🔒 | Rekomendasi film dari katalog oleh AI `{ pertanyaan }` |
+| POST | `/ai/draft-film` 🔒 | Ekstraksi teks bebas menjadi draf form film (human-in-the-loop) `{ teks }` |
 
 🔒 = wajib header `Authorization: Bearer <token>` dari `/auth/login`. `GET` tetap publik.
 
@@ -68,7 +69,14 @@ sebagai 400 dan ditampilkan di form.
 - **Sebelum vs sesudah**: git tag `baseline` = versi sebelum optimisasi, tag `optimized` = sesudah (commit terakhir sebelum fitur AI ditambahkan; `main` sudah memuat AI).
   Bandingkan dengan `git diff baseline optimized -- frontend/src`.
 
+## Tugas 13 (Integrasi AI — Human-in-the-Loop)
+
+- **Diagram arsitektur**: [docs/arsitektur-ai-sinemalist.drawio](docs/arsitektur-ai-sinemalist.drawio) & catatan desain [docs/PEKAN13_DESAIN.md](docs/PEKAN13_DESAIN.md)
+- **Endpoint baru**: `POST /ai/draft-film` (dilindungi `AuthGuard`, validasi `DraftFilmDto`, normalisasi & fallback `normalizeFilmDraft()`)
+- **UI Human-in-the-Loop**: panel opsional **Isi Draf dengan AI** di `FilmForm.jsx` — tidak pernah menyimpan otomatis ke database
+- **Pengujian**: 24/24 test backend lulus, 43/43 test frontend lulus
+- **Laporan PDF**: [docs/Laporan_Pekan_13_Integrasi_AI_SinemaList.pdf](docs/Laporan_Pekan_13_Integrasi_AI_SinemaList.pdf)
+
 ### Screenshot
 
-Lihat [docs/screenshots/](docs/screenshots/README.md) untuk daftar file yang perlu ditambahkan:
-hasil unit test, Lighthouse sebelum/sesudah, tampilan desktop dan mobile.
+Lihat [docs/screenshots/](docs/screenshots/) untuk diagram arsitektur, hasil draf AI human-in-the-loop, uji error API key rusak, uji prompt injection, dan hasil pengujian terminal.

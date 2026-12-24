@@ -5,11 +5,18 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { generateText, readAiConfig } from './llm.client';
-import { buildRekomendasiPrompt, REKOMENDASI_SYSTEM_PROMPT } from './ai.prompts';
+import {
+  buildDraftFilmPrompt,
+  buildRekomendasiPrompt,
+  DRAFT_FILM_SYSTEM_PROMPT,
+  REKOMENDASI_SYSTEM_PROMPT,
+} from './ai.prompts';
 import {
   ekstrakJson,
   formatKatalog,
+  HasilDraftFilm,
   HasilRekomendasi,
+  normalizeFilmDraft,
   validasiRekomendasi,
 } from './ai.utils';
 
@@ -19,21 +26,18 @@ export class AiService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Satu-satunya titik yang memanggil provider AI (mudah di-override saat test). */
   protected callLlm(system: string, user: string): Promise<string> {
     return generateText(readAiConfig(), { system, user });
   }
 
   async rekomendasi(pertanyaan: string): Promise<HasilRekomendasi> {
-    readAiConfig(); // gagal cepat (503) bila AI belum dikonfigurasi, sebelum menyentuh database
+    readAiConfig();
 
     const films = await this.prisma.film.findMany({ orderBy: { id: 'asc' } });
     if (films.length === 0) {
       return { ringkasan: 'Katalog masih kosong. Tambahkan film terlebih dahulu.', rekomendasi: [] };
     }
 
-    // Prioritaskan film yang judul/genre/tahunnya menyentuh kata di pertanyaan,
-    // lalu lengkapi dengan film lain, agar katalog besar tetap muat di prompt.
     const kata = pertanyaan.toLowerCase().split(/\s+/).filter((k) => k.length > 2);
     const skor = (f: { judul: string; genre: string; tahun: number }) =>
       kata.filter((k) => `${f.judul} ${f.genre} ${f.tahun}`.toLowerCase().includes(k)).length;
@@ -56,5 +60,24 @@ export class AiService {
       this.logger.error(`Balasan AI tidak valid: ${(err as Error).message}`);
       throw new BadGatewayException('Balasan AI tidak dapat dibaca. Coba ulangi pertanyaan.');
     }
+  }
+
+  async draftFilm(teks: string): Promise<HasilDraftFilm> {
+    readAiConfig();
+
+    let balasanMentah: string;
+    try {
+      balasanMentah = await this.callLlm(
+        DRAFT_FILM_SYSTEM_PROMPT,
+        buildDraftFilmPrompt(teks),
+      );
+    } catch (err) {
+      this.logger.error(`Panggilan provider AI (draft-film) gagal: ${(err as Error).message}`);
+      throw new BadGatewayException(
+        'Layanan AI sedang tidak dapat dihubungi atau API key tidak valid. Silakan isi form secara manual atau coba lagi nanti.',
+      );
+    }
+
+    return normalizeFilmDraft(balasanMentah);
   }
 }

@@ -3,10 +3,6 @@ import { clearSession, getToken } from '../auth/token';
 export const BASE_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 export const AUTH_EXPIRED_EVENT = 'auth:expired';
 
-/**
- * fetch ke backend. `auth: true` menyertakan token; bila server menjawab 401
- * sesi dihapus dan event AUTH_EXPIRED_EVENT dikirim agar UI kembali ke mode tamu.
- */
 export async function request(path, { method = 'GET', body, signal, auth = false } = {}) {
   const headers = {};
   const options = { method, headers, signal };

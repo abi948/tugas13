@@ -1,3 +1,4 @@
+
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFilms } from './hooks/useFilms';
 import { useAuth } from './hooks/useAuth';
@@ -7,9 +8,7 @@ import { paginate } from './lib/paginate';
 import FilmRow from './components/FilmRow';
 import Pagination from './components/Pagination';
 
-// Optimisasi 4: form hanya diunduh saat pertama kali dibuka (code splitting)
 const FilmForm = lazy(() => import('./components/FilmForm'));
-// Panel AI juga dimuat lazy: tidak menambah bundle awal bagi yang tidak memakainya
 const AiAssistant = lazy(() => import('./components/AiAssistant'));
 const LoginForm = lazy(() => import('./components/LoginForm'));
 
@@ -31,7 +30,6 @@ export default function App() {
   const onExpired = useCallback(() => setNotice('Sesi berakhir. Silakan masuk lagi.'), []);
   const { authed, username, login, logout } = useAuth({ onExpired });
 
-  // Keluar/sesi habis: tutup panel yang butuh login
   useEffect(() => {
     if (!authed) {
       setAiOpen(false);
@@ -39,17 +37,14 @@ export default function App() {
     }
   }, [authed]);
 
-  // Optimisasi 1: debounce, filter baru berjalan 300 ms setelah berhenti mengetik
   const debouncedQuery = useDebounce(query, SEARCH_DELAY);
 
-  // Optimisasi 3: useMemo, komputasi hanya diulang saat inputnya berubah
   const genres = useMemo(() => getGenres(films), [films]);
   const filtered = useMemo(
     () => filterFilms(films, { query: debouncedQuery, genre }),
     [films, debouncedQuery, genre],
   );
 
-  // Optimisasi 2: pagination, hanya PAGE_SIZE baris yang dirender sekaligus
   const pageData = useMemo(() => paginate(filtered, page, PAGE_SIZE), [filtered, page]);
 
   const handleQuery = (e) => {
@@ -73,7 +68,6 @@ export default function App() {
     listRef.current?.scrollIntoView({ block: 'start' });
   };
 
-  // Handler stabil (useCallback) supaya React.memo pada FilmRow efektif
   const handleEdit = useCallback((film) => setForm({ open: true, film }), []);
 
   const handleDelete = useCallback(
@@ -82,7 +76,6 @@ export default function App() {
         await remove(film.id);
         setNotice(`“${film.judul}” dihapus.`);
       } catch (e) {
-        // 401: useAuth sudah menampilkan "Sesi berakhir"; jangan ditimpa pesan error
         if (e.status !== 401) setNotice(e.message);
       }
     },

@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event';
 import App, { PAGE_SIZE } from './App';
 import { saveSession } from './auth/token';
 
-// jsdom belum punya scrollIntoView
 Element.prototype.scrollIntoView = vi.fn();
 HTMLDialogElement.prototype.showModal ??= function showModal() { this.setAttribute('open', ''); };
 HTMLDialogElement.prototype.close ??= function close() { this.removeAttribute('open'); this.dispatchEvent(new Event('close')); };
@@ -31,7 +30,7 @@ const rowsCount = () => within(screen.getByRole('main')).queryAllByRole('listite
 describe('App (optimisasi performa)', () => {
   beforeEach(() => {
     mockApi(makeFilms(100));
-    saveSession({ token: 'token-uji', username: 'admin' }); // sudah login
+    saveSession({ token: 'token-uji', username: 'admin' });
   });
   afterEach(() => {
     cleanup();
@@ -65,10 +64,8 @@ describe('App (optimisasi performa)', () => {
 
     await user.type(screen.getByLabelText(/Cari judul/), 'Film 050');
 
-    // Segera setelah mengetik: filter belum dijalankan (masih 100 film)
     expect(screen.getByText('100 dari 100 film')).toBeTruthy();
 
-    // Setelah jeda SEARCH_DELAY: filter berjalan sekali
     expect(await screen.findByText('1 dari 100 film')).toBeTruthy();
     expect(rowsCount()).toBe(1);
   });

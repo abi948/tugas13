@@ -6,7 +6,7 @@ export const MAX_PERTANYAAN = 300;
 
 export default function AiAssistant({ onClose }) {
   const [pertanyaan, setPertanyaan] = useState('');
-  const [status, setStatus] = useState('idle'); // idle | loading | done | error
+  const [status, setStatus] = useState('idle');
   const [hasil, setHasil] = useState(null);
   const [error, setError] = useState('');
   const abortRef = useRef(null);

@@ -1,5 +1,3 @@
-// Sesi disimpan di sessionStorage: hilang saat tab ditutup. Semua akses dibungkus
-// try/catch karena storage bisa diblokir (mode privat tertentu).
 const KEY = 'sinemalist.auth';
 
 export function getSession() {
@@ -17,7 +15,6 @@ export function saveSession(session) {
   try {
     sessionStorage.setItem(KEY, JSON.stringify(session));
   } catch {
-    /* abaikan: sesi hanya hidup selama halaman terbuka */
   }
 }
 
@@ -25,6 +22,5 @@ export function clearSession() {
   try {
     sessionStorage.removeItem(KEY);
   } catch {
-    /* abaikan */
   }
 }
